@@ -122,5 +122,24 @@ const paroleTaboo = [
   }
 ];
 
+// Lista di azioni da mimare durante il gioco Party games
+const azioniAngoli = [
+  "Disegnare un angolo retto",
+  "Misurare un angolo con il goniometro",
+  "Aprire le forbici",
+  "Fare un angolo acuto con le braccia",
+  "Fare un angolo ottuso con le braccia",
+  "Girare a 180 gradi",
+  "Fare un giro completo",
+  "Indicare il vertice di un angolo",
+  "Disegnare una bisettrice",
+  "Raddrizzare un angolo",
+  "Aprire una porta",
+  "Unire due angoli adiacenti",
+  "Mostrare due rette perpendicolari",
+  "Dividere un angolo in due parti uguali",
+  "Disegnare due angoli opposti al vertice"
+];
+
 // Messaggio in console per confermare il caricamento del file
-console.log("Caricate " + paroleTaboo.length + " parole per il gioco del Taboo!");
+console.log("Caricate " + paroleTaboo.length + " parole per il gioco del Taboo e " + azioniAngoli.length + " azioni per il mimo!");
