@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geometria in Prima Media: Gli Angoli</title>
+  <!-- Collegamento al foglio di stile -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Intestazione della pagina -->
+  <header>
+    <h1>📐 Alla scoperta degli Angoli</h1>
+    <p class="introduzione">
+      Benvenuti alla lezione di geometria! Oggi impareremo cosa sono gli angoli, come si misurano e come si comportano quando stanno insieme.
+    </p>
+  </header>
+
+  <main>
+    <!-- SEZIONE 1: Definizione base -->
+    <section class="scheda">
+      <h2>1. Che cos'è un angolo?</h2>
+      <p>
+        Un <strong>angolo</strong> è ciascuna delle due parti di piano compresa tra due semirette che hanno la stessa origine.
+      </p>
+      <ul>
+        <li>Il punto di origine si chiama <strong>vertice</strong>.</li>
+        <li>Le due semirette si chiamano <strong>lati</strong>.</li>
+        <li>L'ampiezza di un angolo si misura in <strong>gradi (°)</strong> con il goniometro.</li>
+      </ul>
+      <div class="esempio">
+        <strong>💡 Esempio:</strong> Pensa alle lancette di un orologio. Il centro dell'orologio è il vertice, mentre le due lancette sono i lati dell'angolo!
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: Classificazione in base all'ampiezza -->
+    <section class="scheda">
+      <h2>2. I tipi di angoli</h2>
+      <p>In base a quanto sono aperti, gli angoli prendono nomi diversi:</p>
+      <ul>
+        <li><strong>Angolo nullo (0°):</strong> i due lati sono sovrapposti, non c'è apertura.</li>
+        <li><strong>Angolo acuto (minore di 90°):</strong> è più stretto di un angolo retto.</li>
+        <li><strong>Angolo retto (90°):</strong> si forma quando due rette sono perpendicolari (come l'angolo di un quaderno).</li>
+        <li><strong>Angolo ottuso (maggiore di 90° e minore di 180°):</strong> è più aperto di un angolo retto.</li>
+        <li><strong>Angolo piatto (180°):</strong> i suoi lati sono due semirette opposte e formano una linea dritta.</li>
+        <li><strong>Angolo giro (360°):</strong> fa un giro completo e torna al punto di partenza.</li>
+      </ul>
+      <div class="esempio">
+        <strong>💡 Esempio:</strong> Se apri un libro a metà formi un angolo piatto (180°). L'angolo del banco di scuola invece è un angolo retto (90°).
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: Posizioni reciproche -->
+    <section class="scheda">
+      <h2>3. Coppie di angoli speciali</h2>
+      <p>Quando due angoli sono vicini o vengono sommati, possono avere nomi speciali:</p>
+      <ul>
+        <li><strong>Consecutivi:</strong> hanno in comune il vertice e un lato.</li>
+        <li><strong>Adiacenti:</strong> sono consecutivi e i lati non comuni formano una linea dritta (la loro somma è 180°).</li>
+        <li><strong>Opposti al vertice:</strong> i lati di uno sono il prolungamento dei lati dell'altro. Hanno sempre la stessa ampiezza!</li>
+      </ul>
+      <div class="esempio">
+        <strong>💡 Esempio:</strong> Quando apri un paio di forbici, gli angoli che si formano davanti e dietro al perno sono opposti al vertice e sono uguali.
+      </div>
+    </section>
+
+    <!-- SEZIONE 4: Somma di angoli -->
+    <section class="scheda">
+      <h2>4. La somma di due angoli</h2>
+      <p>Possiamo classificare due angoli anche in base al risultato della loro somma:</p>
+      <ul>
+        <li><strong>Complementari:</strong> la loro somma è un angolo retto (<strong>90°</strong>).</li>
+        <li><strong>Supplementari:</strong> la loro somma è un angolo piatto (<strong>180°</strong>).</li>
+        <li><strong>Esplementari:</strong> la loro somma è un angolo giro (<strong>360°</strong>).</li>
+      </ul>
+      <div class="esempio">
+        <strong>💡 Esempio:</strong> Un angolo di 30° e uno di 60° sono complementari perché 30° + 60° = 90°.
+      </div>
+    </section>
+
+    <!-- SEZIONE 5: Angoli concavi e convessi -->
+    <section class="scheda box-interattivo">
+      <h2>5. Angoli concavi e convessi</h2>
+      <p>
+        Gli angoli si possono distinguere osservando il rapporto tra l'angolo e i prolungamenti dei suoi lati:
+      </p>
+      <ul>
+        <li><strong>Angolo convesso:</strong> è l'angolo che <strong>non contiene i prolungamenti dei suoi lati</strong>.</li>
+        <li><strong>Angolo concavo:</strong> è l'angolo che <strong>contiene i prolungamenti dei suoi lati</strong>.</li>
+      </ul>
+      <div class="esempio">
+        <strong>💡 Esempio:</strong> Disegna un angolo con i suoi lati e prolunga ciascun lato oltre il vertice.
+        Se i prolungamenti cadono fuori dall'angolo, l'angolo è convesso; se cadono dentro l'angolo, è concavo.
+      </div>
+
+      <form id="verifica-angoli">
+        <p><strong>Domanda di verifica:</strong> i prolungamenti dei lati di un angolo cadono all’interno dell’angolo. Come si chiama?</p>
+        <label><input type="radio" name="verifica-angolo" value="concavo"> Angolo concavo</label><br>
+        <label><input type="radio" name="verifica-angolo" value="convesso"> Angolo convesso</label>
+        <br>
+        <button type="button" onclick="verificaAngolo()">Verifica la risposta</button>
+      </form>
+      <div id="risultato-angolo" class="risultato"></div>
+    </section>
+
+    <!-- SEZIONE ESERCIZIO PRATICO -->
+    <section class="scheda box-interattivo">
+      <h2>✍️ Mettiti alla prova: Esercizio</h2>
+      <p>
+        Un angolo α (alfa) misura <strong>35°</strong>. Quanto misura il suo angolo <strong>complementare</strong>? E quanto misura il suo angolo <strong>supplementare</strong>?
+      </p>
+      <button id="btn-soluzione" onclick="mostraSoluzione()">Mostra la soluzione</button>
+      
+      <!-- Contenitore nascosto all'inizio -->
+      <div id="box-soluzione" class="nascosto">
+        <p><strong>Soluzione:</strong></p>
+        <ul>
+          <li>Due angoli sono <strong>complementari</strong> se la loro somma è 90°. Quindi: <code>90° - 35° = 55°</code>.</li>
+          <li>Due angoli sono <strong>supplementari</strong> se la loro somma è 180°. Quindi: <code>180° - 35° = 145°</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SEZIONE QUIZ A SCELTA MULTIPLA -->
+    <section class="scheda box-interattivo">
+      <h2>🧠 Quiz veloce</h2>
+      <p>Scegli la risposta corretta per ogni domanda e poi premi il pulsante per vedere il tuo punteggio!</p>
+      
+      <form id="quiz-form">
+        <!-- Domanda 1 -->
+        <div class="domanda">
+          <p><strong>1. Quanto misura un angolo piatto?</strong></p>
+          <label><input type="radio" name="q1" value="0"> 90°</label><br>
+          <label><input type="radio" name="q1" value="1"> 180°</label><br>
+          <label><input type="radio" name="q1" value="0"> 360°</label>
+        </div>
+
+        <!-- Domanda 2 -->
+        <div class="domanda">
+          <p><strong>2. Come si chiama un angolo che misura 115°?</strong></p>
+          <label><input type="radio" name="q2" value="0"> Acuto</label><br>
+          <label><input type="radio" name="q2" value="0"> Retto</label><br>
+          <label><input type="radio" name="q2" value="1"> Ottuso</label>
+        </div>
+
+        <!-- Domanda 3 -->
+        <div class="domanda">
+          <p><strong>3. Due angoli la cui somma è 90° si dicono:</strong></p>
+          <label><input type="radio" name="q3" value="1"> Complementari</label><br>
+          <label><input type="radio" name="q3" value="0"> Supplementari</label><br>
+          <label><input type="radio" name="q3" value="0"> Esplementari</label>
+        </div>
+
+        <!-- Domanda 4 -->
+        <div class="domanda">
+          <p><strong>4. Quale strumento si usa per misurare gli angoli?</strong></p>
+          <label><input type="radio" name="q4" value="0"> Il compasso</label><br>
+          <label><input type="radio" name="q4" value="1"> Il goniometro</label><br>
+          <label><input type="radio" name="q4" value="0"> La squadra</label>
+        </div>
+
+        <button type="button" onclick="calcolaPunteggio()">Verifica il punteggio</button>
+      </form>
+
+      <!-- Qui apparirà il risultato del quiz -->
+      <div id="risultato-quiz" class="risultato"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Materiale didattico di Geometria - Classe Prima Media</p>
+  </footer>
+
+  <!-- Collegamento al file con le parole per il gioco del Taboo -->
+  <script src="parole.js"></script>
+
+  <!-- Script per gestire l'esercizio e il quiz -->
+  <script>
+    // Funzione per mostrare o nascondere la soluzione dell'esercizio
+    function mostraSoluzione() {
+      const box = document.getElementById("box-soluzione");
+      const bottone = document.getElementById("btn-soluzione");
+
+      if (box.classList.contains("nascosto")) {
+        box.classList.remove("nascosto");
+        bottone.textContent = "Nascondi la soluzione";
+      } else {
+        box.classList.add("nascosto");
+        bottone.textContent = "Mostra la soluzione";
+      }
+    }
+
+    // Verifica la domanda sugli angoli concavi e convessi
+    function verificaAngolo() {
+      const opzione = document.querySelector('input[name="verifica-angolo"]:checked');
+      const risultato = document.getElementById("risultato-angolo");
+
+      if (!opzione) {
+        risultato.textContent = "⚠️ Scegli una risposta prima di verificare!";
+        risultato.style.color = "#d9534f";
+        return;
+      }
+
+      if (opzione.value === "concavo") {
+        risultato.textContent = "✅ Corretto! L'angolo è concavo perché contiene i prolungamenti dei suoi lati.";
+        risultato.style.color = "var(--primario)";
+      } else {
+        risultato.textContent = "❌ Non è corretto. Un angolo convesso non contiene i prolungamenti dei suoi lati.";
+        risultato.style.color = "#d9534f";
+      }
+    }
+
+    // Funzione per calcolare e mostrare il punteggio del quiz
+    function calcolaPunteggio() {
+      const form = document.getElementById("quiz-form");
+      const domande = ["q1", "q2", "q3", "q4"];
+      let punteggio = 0;
+      let risposteDate = 0;
+
+      // Controlla ogni domanda
+      for (let i = 0; i < domande.length; i++) {
+        const opzioni = form.elements[domande[i]];
+        for (let j = 0; j < opzioni.length; j++) {
+          if (opzioni[j].checked) {
+            risposteDate++;
+            punteggio += parseInt(opzioni[j].value);
+          }
+        }
+      }
+
+      const boxRisultato = document.getElementById("risultato-quiz");
+
+      // Controlla che lo studente abbia risposto a tutto
+      if (risposteDate < domande.length) {
+        boxRisultato.textContent = "⚠️ Rispondi a tutte le 4 domande prima di verificare!";
+        boxRisultato.style.color = "#d9534f";
+        return;
+      }
+
+      // Mostra il messaggio finale in base al punteggio
+      boxRisultato.style.color = "var(--primario)";
+      if (punteggio === 4) {
+        boxRisultato.textContent = `🎉 Ottimo lavoro! Hai fatto ${punteggio} su 4! Sei un campione degli angoli!`;
+      } else if (punteggio >= 2) {
+        boxRisultato.textContent = `👍 Buon risultato! Hai totalizzato ${punteggio} su 4. Rileggi gli appunti per fare il pieno!`;
+      } else {
+        boxRisultato.textContent = `📚 Hai fatto ${punteggio} su 4. Rileggi bene le schede qui sopra e riprova!`;
+      }
+    }
+  </script>
+</body>
+</html>
