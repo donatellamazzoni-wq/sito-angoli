@@ -39,6 +39,19 @@ header h1 {
   font-size: 1.15rem;
 }
 
+.bottone-giochi {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 13px 24px;
+  background-color: var(--accento);
+  color: #ffffff;
+  font-family: var(--font-titoli);
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
 /* Contenitore principale */
 main {
   max-width: 850px;
