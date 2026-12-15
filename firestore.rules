@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function docenteAutorizzata() {
+      return request.auth != null
+        && request.auth.token.email == 'donatella.mazzoni@ic6piacenza.edu.it'
+        && request.auth.token.email_verified == true;
+    }
+
+    function studenteAnonimo() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function percorsoPartita(pin) {
+      return /databases/$(database)/documents/games/$(pin);
+    }
+
+    function proprietaria(pin) {
+      return docenteAutorizzata()
+        && exists(percorsoPartita(pin))
+        && get(percorsoPartita(pin)).data.ownerUid == request.auth.uid;
+    }
+
+    function rispostaValida(pin, rispostaId) {
+      let partita = get(percorsoPartita(pin)).data;
+      let chiave = get(/databases/$(database)/documents/answerKeys/$(pin)).data;
+      let dati = request.resource.data;
+      let indice = dati.questionIndex;
+      let scelta = dati.choiceIndex;
+      return studenteAnonimo()
+        && partita.status == 'playing'
+        && indice is int
+        && indice == partita.questionIndex
+        && indice >= 0
+        && indice < partita.questions.size()
+        && indice < chiave.answers.size()
+        && scelta is int
+        && scelta >= 0
+        && scelta < partita.questions[indice].opzioni.size()
+        && rispostaId == request.auth.uid + '_q' + string(indice)
+        && dati.keys().hasAll(['playerId', 'questionIndex', 'choiceIndex', 'isCorrect'])
+        && dati.keys().hasOnly(['playerId', 'questionIndex', 'choiceIndex', 'isCorrect'])
+        && dati.playerId == request.auth.uid
+        && dati.isCorrect is bool
+        && dati.isCorrect == (scelta == chiave.answers[indice])
+        && chiave.ownerUid == partita.ownerUid
+        && exists(/databases/$(database)/documents/games/$(pin)/players/$(request.auth.uid))
+        && !exists(/databases/$(database)/documents/games/$(pin)/answers/$(rispostaId));
+    }
+
+    match /games/{pin} {
+      allow create: if docenteAutorizzata()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.questionIndex == -1
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() > 0;
+      allow get: if docenteAutorizzata()
+        || (studenteAnonimo() && resource.data.status in ['waiting', 'playing', 'finished']);
+      allow list: if false;
+      allow update, delete: if proprietaria(pin);
+
+      match /players/{playerId} {
+        allow get: if proprietaria(pin)
+          || (request.auth != null && request.auth.uid == playerId);
+        allow list: if proprietaria(pin);
+        allow create: if studenteAnonimo()
+          && request.auth.uid == playerId
+          && get(percorsoPartita(pin)).data.status == 'waiting'
+          && request.resource.data.keys().hasAll(['name'])
+          && request.resource.data.keys().hasOnly(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 24;
+        allow update, delete: if false;
+      }
+
+      match /answers/{answerId} {
+        allow get: if proprietaria(pin);
+        allow list: if proprietaria(pin);
+        allow create: if rispostaValida(pin, answerId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /answerKeys/{pin} {
+      allow get: if docenteAutorizzata();
+      allow list: if false;
+      allow create: if docenteAutorizzata()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.answers is list;
+      allow update, delete: if proprietaria(pin);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

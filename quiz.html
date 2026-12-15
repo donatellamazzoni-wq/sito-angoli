@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz sugli angoli</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .quiz-main {
+      max-width: 1000px;
+    }
+
+    .quiz-card {
+      background: #ffffff;
+      border-left: 7px solid var(--primario);
+      border-radius: 12px;
+      padding: clamp(20px, 4vw, 40px);
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .quiz-card h2 {
+      color: var(--primario);
+      font-size: clamp(1.7rem, 3vw, 2.4rem);
+      margin-top: 0;
+    }
+
+    .quiz-entry {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .quiz-entry input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px;
+      border: 2px solid #9db5c3;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    .quiz-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .quiz-actions button,
+    .quiz-option {
+      min-height: 64px;
+      font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    }
+
+    .quiz-option {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+      padding: 16px;
+      background: #ffffff;
+      color: var(--testo);
+      border: 3px solid #9db5c3;
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--accento);
+      background: #fff7ed;
+    }
+
+    .quiz-option:disabled {
+      cursor: default;
+      opacity: 0.8;
+    }
+
+    .quiz-question {
+      font-size: clamp(1.6rem, 4vw, 2.8rem);
+      font-weight: bold;
+    }
+
+    .quiz-status {
+      min-height: 1.7em;
+      font-weight: bold;
+      font-size: 1.2rem;
+    }
+
+    @media (max-width: 650px) {
+      .quiz-entry {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🧠 Quiz sugli angoli</h1>
+    <p class="introduzione">Gioca da solo oppure unisciti alla partita live del docente.</p>
+    <p><a href="index.html" class="bottone-giochi">← Torna alla lezione</a></p>
+  </header>
+
+  <main class="quiz-main">
+    <section id="scelta-modalita" class="quiz-card">
+      <h2>Scegli come giocare</h2>
+      <div class="quiz-actions">
+        <button id="gioca-solo" type="button">🎯 Gioca da solo</button>
+      </div>
+      <hr>
+      <h2>Partita di classe</h2>
+      <p>Chiedi al docente il PIN della partita.</p>
+      <div class="quiz-entry">
+        <label>PIN partita
+          <input id="pin-partita" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Es. 482731">
+        </label>
+        <label>Il tuo nome
+          <input id="nome-giocatore" maxlength="24" autocomplete="nickname" placeholder="Es. Giulia">
+        </label>
+      </div>
+      <div class="quiz-actions">
+        <button id="unisciti-partita" type="button">🚀 Unisciti alla partita</button>
+      </div>
+      <p id="stato-connessione" class="quiz-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="schermata-solo" class="quiz-card" hidden>
+      <p id="progresso-solo" class="quiz-status"></p>
+      <h2 id="domanda-solo" class="quiz-question"></h2>
+      <div id="opzioni-solo"></div>
+      <p id="esito-solo" class="quiz-status" role="status"></p>
+      <button id="prossima-solo" type="button" hidden>Prossima domanda</button>
+      <div id="risultato-solo" hidden></div>
+      <button id="ricomincia-solo" type="button" hidden>Ricomincia</button>
+    </section>
+
+    <section id="schermata-live" class="quiz-card" hidden>
+      <h2>Partita live</h2>
+      <p id="stato-live" class="quiz-status" role="status" aria-live="polite"></p>
+      <p id="progresso-live" class="quiz-status"></p>
+      <h2 id="domanda-live" class="quiz-question"></h2>
+      <div id="opzioni-live"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { domandeQuiz } from "./quiz-data.js";
+
+    const sceltaModalita = document.getElementById("scelta-modalita");
+    const schermataSolo = document.getElementById("schermata-solo");
+    const opzioniSolo = document.getElementById("opzioni-solo");
+    const progressoSolo = document.getElementById("progresso-solo");
+    const domandaSolo = document.getElementById("domanda-solo");
+    const esitoSolo = document.getElementById("esito-solo");
+    const prossimaSolo = document.getElementById("prossima-solo");
+    const risultatoSolo = document.getElementById("risultato-solo");
+    const ricominciaSolo = document.getElementById("ricomincia-solo");
+    let indiceSolo = 0;
+    let punteggioSolo = 0;
+
+    function mostraDomandaSolo() {
+      const domanda = domandeQuiz[indiceSolo];
+      progressoSolo.textContent = "Domanda " + (indiceSolo + 1) + " di " + domandeQuiz.length;
+      domandaSolo.textContent = domanda.testo;
+      esitoSolo.textContent = "";
+      prossimaSolo.hidden = true;
+      opzioniSolo.replaceChildren();
+
+      domanda.opzioni.forEach((opzione, indice) => {
+        const pulsante = document.createElement("button");
+        pulsante.type = "button";
+        pulsante.className = "quiz-option";
+        pulsante.textContent = opzione;
+        pulsante.addEventListener("click", () => {
+          opzioniSolo.querySelectorAll("button").forEach((item) => { item.disabled = true; });
+          if (indice === domanda.corretta) {
+            punteggioSolo++;
+            esitoSolo.textContent = "✅ Esatto!";
+          } else {
+            esitoSolo.textContent = "❌ Risposta non corretta. Quella giusta era: " + domanda.opzioni[domanda.corretta];
+          }
+          prossimaSolo.hidden = false;
+        });
+        opzioniSolo.append(pulsante);
+      });
+    }
+
+    function avviaSolo() {
+      indiceSolo = 0;
+      punteggioSolo = 0;
+      risultatoSolo.hidden = true;
+      ricominciaSolo.hidden = true;
+      domandaSolo.hidden = false;
+      progressoSolo.hidden = false;
+      opzioniSolo.hidden = false;
+      esitoSolo.hidden = false;
+      schermataSolo.hidden = false;
+      sceltaModalita.hidden = true;
+      mostraDomandaSolo();
+    }
+
+    document.getElementById("gioca-solo").addEventListener("click", avviaSolo);
+    prossimaSolo.addEventListener("click", () => {
+      indiceSolo++;
+      if (indiceSolo < domandeQuiz.length) {
+        mostraDomandaSolo();
+        return;
+      }
+      progressoSolo.hidden = true;
+      domandaSolo.hidden = true;
+      opzioniSolo.hidden = true;
+      esitoSolo.hidden = true;
+      prossimaSolo.hidden = true;
+      risultatoSolo.hidden = false;
+      risultatoSolo.textContent = "Hai totalizzato " + punteggioSolo + " su " + domandeQuiz.length + "!";
+      risultatoSolo.style.fontSize = "2rem";
+      risultatoSolo.style.fontWeight = "bold";
+      ricominciaSolo.hidden = false;
+    });
+    ricominciaSolo.addEventListener("click", avviaSolo);
+
+    document.getElementById("unisciti-partita").addEventListener("click", async () => {
+      const pin = document.getElementById("pin-partita").value.trim();
+      const nome = document.getElementById("nome-giocatore").value.trim();
+      const stato = document.getElementById("stato-connessione");
+
+      if (!/^\d{6}$/.test(pin)) {
+        stato.textContent = "Inserisci il PIN di 6 cifre.";
+        return;
+      }
+      if (nome.length < 1 || nome.length > 24) {
+        stato.textContent = "Inserisci un nome da 1 a 24 caratteri.";
+        return;
+      }
+
+      stato.textContent = "Connessione alla partita…";
+      const pulsante = document.getElementById("unisciti-partita");
+      pulsante.disabled = true;
+      try {
+        const { uniscitiAllaPartita } = await import("./quiz-online.js");
+        await uniscitiAllaPartita(pin, nome);
+      } catch (error) {
+        stato.textContent = "Non è stato possibile entrare: " + error.message;
+      } finally {
+        pulsante.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Area docente</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .docente-main {
+      max-width: 760px;
+    }
+
+    .docente-scheda {
+      text-align: center;
+    }
+
+    .docente-scheda button {
+      min-height: 58px;
+      margin: 12px 0;
+    }
+
+    .docente-stato {
+      min-height: 1.6em;
+      font-weight: bold;
+    }
+
+    .docente-utente {
+      overflow-wrap: anywhere;
+      color: var(--primario);
+    }
+
+    .quiz-docente {
+      margin-top: 24px;
+      text-align: left;
+    }
+
+    .quiz-pin {
+      color: var(--accento);
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: bold;
+      letter-spacing: 0.12em;
+      text-align: center;
+    }
+
+    .quiz-punteggi {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .quiz-punteggi th,
+    .quiz-punteggi td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #d5dfe5;
+    }
+
+    .quiz-punteggi th {
+      color: var(--primario);
+    }
+
+    .quiz-stato-partita {
+      min-height: 1.5em;
+      font-weight: bold;
+    }
+
+    .quiz-docente button {
+      min-height: 54px;
+    }
+
+    .quiz-link {
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔐 Area docente</h1>
+    <p class="introduzione">Accedi con l'account Google autorizzato per entrare nell'area docente.</p>
+    <p><a href="index.html" class="bottone-giochi">← Torna alla lezione</a></p>
+  </header>
+
+  <main class="docente-main">
+    <section class="scheda docente-scheda">
+      <div id="accesso">
+        <h2>Accesso riservato</h2>
+        <p>È autorizzato solo l'account docente configurato per questo sito.</p>
+        <button id="accedi-google" type="button">Accedi con Google</button>
+      </div>
+
+      <div id="area-riservata" hidden>
+        <h2>Accesso autorizzato</h2>
+        <p>Hai effettuato l'accesso come:</p>
+        <p id="utente-docente" class="docente-utente"></p>
+        <p>I dati Firestore sono protetti dalle regole di sicurezza impostate nel progetto Firebase.</p>
+        <section id="strumenti-quiz" class="quiz-docente">
+          <h2>Quiz live per la classe</h2>
+          <p>Crea una partita: gli studenti potranno collegarsi con il PIN e tu vedrai i loro punteggi.</p>
+          <button id="crea-partita" type="button">Crea partita</button>
+          <div id="dettagli-partita" hidden>
+            <p>PIN da comunicare alla classe:</p>
+            <p id="pin-docente" class="quiz-pin"></p>
+            <p><a class="quiz-link" href="quiz.html" target="_blank" rel="noopener">Apri la pagina per gli studenti</a></p>
+            <p id="stato-partita" class="quiz-stato-partita" role="status" aria-live="polite"></p>
+            <p id="domanda-docente"></p>
+            <button id="avvia-partita" type="button" hidden>Avvia quiz</button>
+            <button id="prossima-domanda" type="button" hidden>Prossima domanda</button>
+          </div>
+          <div id="tabellone-docente" hidden>
+            <h3>Punteggi individuali</h3>
+            <table class="quiz-punteggi">
+              <thead>
+                <tr><th>Giocatore</th><th>Punti</th><th>Risposte</th></tr>
+              </thead>
+              <tbody id="righe-punteggio"></tbody>
+            </table>
+          </div>
+        </section>
+        <button id="esci" type="button">Esci</button>
+      </div>
+
+      <p id="stato-accesso" class="docente-stato" role="status" aria-live="polite">
+        Accedi con il tuo account Google.
+      </p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      onAuthStateChanged,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+    import {
+      collection,
+      doc,
+      getFirestore,
+      onSnapshot,
+      runTransaction,
+      updateDoc
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+    import { firebaseConfig } from "./firebase-config.js";
+    import { domandeQuiz } from "./quiz-data.js";
+
+    const emailAutorizzata = "donatella.mazzoni@ic6piacenza.edu.it";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+    const accesso = document.getElementById("accesso");
+    const areaRiservata = document.getElementById("area-riservata");
+    const statoAccesso = document.getElementById("stato-accesso");
+    const pulsanteAccesso = document.getElementById("accedi-google");
+    let messaggioRifiuto = "";
+    let utenteDocente = null;
+    let pinPartitaCorrente = "";
+    let indiceDomandaCorrente = -1;
+    let disiscrizioniPartita = [];
+    let giocatoriPartita = [];
+    let rispostePartita = [];
+
+    function interrompiAscoltoPartita() {
+      disiscrizioniPartita.forEach((disiscrivi) => disiscrivi());
+      disiscrizioniPartita = [];
+    }
+
+    function mostraPunteggi() {
+      const righe = document.getElementById("righe-punteggio");
+      righe.replaceChildren();
+      giocatoriPartita
+        .map((giocatore) => {
+          const risposte = rispostePartita.filter((risposta) => risposta.playerId === giocatore.id);
+          return {
+            nome: giocatore.name,
+            punti: risposte.filter((risposta) => risposta.isCorrect === true).length,
+            conteggio: risposte.length
+          };
+        })
+        .sort((a, b) => b.punti - a.punti || a.nome.localeCompare(b.nome))
+        .forEach((risultato) => {
+          const riga = document.createElement("tr");
+          [risultato.nome, String(risultato.punti), String(risultato.conteggio)].forEach((testo) => {
+            const cella = document.createElement("td");
+            cella.textContent = testo;
+            riga.append(cella);
+          });
+          righe.append(riga);
+        });
+    }
+
+    function ascoltaPartita(pin) {
+      interrompiAscoltoPartita();
+      pinPartitaCorrente = pin;
+      const gameRef = doc(db, "games", pin);
+      const playersRef = collection(db, "games", pin, "players");
+      const answersRef = collection(db, "games", pin, "answers");
+
+      disiscrizioniPartita.push(onSnapshot(gameRef, (snapshot) => {
+        if (!snapshot.exists()) return;
+        const partita = snapshot.data();
+        indiceDomandaCorrente = partita.questionIndex;
+        const stato = document.getElementById("stato-partita");
+        const domanda = document.getElementById("domanda-docente");
+        const avvia = document.getElementById("avvia-partita");
+        const prossima = document.getElementById("prossima-domanda");
+
+        if (partita.status === "waiting") {
+          stato.textContent = "In attesa che i giocatori si colleghino.";
+          domanda.textContent = "Giocatori collegati: " + giocatoriPartita.length;
+          avvia.hidden = false;
+          prossima.hidden = true;
+        } else if (partita.status === "playing") {
+          const numero = partita.questionIndex + 1;
+          stato.textContent = "Domanda " + numero + " di " + partita.questions.length;
+          domanda.textContent = partita.questions[partita.questionIndex].testo;
+          avvia.hidden = true;
+          prossima.hidden = false;
+          prossima.textContent = numero === partita.questions.length ? "Termina quiz" : "Prossima domanda";
+        } else {
+          stato.textContent = "Quiz terminato. Classifica finale:";
+          domanda.textContent = "";
+          avvia.hidden = true;
+          prossima.hidden = true;
+        }
+      }, (error) => {
+        document.getElementById("stato-partita").textContent =
+          "Errore nel caricamento della partita: " + error.message;
+      }));
+
+      disiscrizioniPartita.push(onSnapshot(playersRef, (snapshot) => {
+        giocatoriPartita = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+        if (document.getElementById("stato-partita").textContent.startsWith("In attesa")) {
+          document.getElementById("domanda-docente").textContent =
+            "Giocatori collegati: " + giocatoriPartita.length;
+        }
+        mostraPunteggi();
+      }, (error) => {
+        document.getElementById("stato-partita").textContent =
+          "Errore nel caricamento dei giocatori: " + error.message;
+      }));
+
+      disiscrizioniPartita.push(onSnapshot(answersRef, (snapshot) => {
+        rispostePartita = snapshot.docs.map((item) => item.data());
+        mostraPunteggi();
+      }, (error) => {
+        document.getElementById("stato-partita").textContent =
+          "Errore nel caricamento dei punteggi: " + error.message;
+      }));
+      document.getElementById("dettagli-partita").hidden = false;
+      document.getElementById("tabellone-docente").hidden = false;
+      document.getElementById("pin-docente").textContent = pin;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        utenteDocente = null;
+        interrompiAscoltoPartita();
+        accesso.hidden = false;
+        areaRiservata.hidden = true;
+        document.getElementById("strumenti-quiz").hidden = true;
+        if (!messaggioRifiuto) {
+          statoAccesso.textContent = "Accedi con il tuo account Google.";
+        }
+        return;
+      }
+
+      const email = (user.email || "").toLowerCase();
+      if (email !== emailAutorizzata || !user.emailVerified) {
+        messaggioRifiuto = email !== emailAutorizzata
+          ? "Accesso negato: questo account Google non è autorizzato."
+          : "Accesso negato: l'indirizzo email non risulta verificato.";
+        accesso.hidden = false;
+        areaRiservata.hidden = true;
+        statoAccesso.textContent = messaggioRifiuto;
+        await signOut(auth);
+        return;
+      }
+
+      messaggioRifiuto = "";
+      utenteDocente = user;
+      accesso.hidden = true;
+      areaRiservata.hidden = false;
+      document.getElementById("strumenti-quiz").hidden = false;
+      document.getElementById("utente-docente").textContent = user.email;
+      statoAccesso.textContent = "Accesso effettuato.";
+    });
+
+    pulsanteAccesso.addEventListener("click", async () => {
+      pulsanteAccesso.disabled = true;
+      statoAccesso.textContent = "Apertura della finestra di accesso Google…";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        statoAccesso.textContent = "Accesso non riuscito: " + error.message;
+      } finally {
+        pulsanteAccesso.disabled = false;
+      }
+    });
+
+    document.getElementById("esci").addEventListener("click", async () => {
+      try {
+        await signOut(auth);
+      } catch (error) {
+        statoAccesso.textContent = "Impossibile completare la disconnessione: " + error.message;
+      }
+    });
+
+    document.getElementById("crea-partita").addEventListener("click", async () => {
+      if (!utenteDocente) return;
+      const pulsante = document.getElementById("crea-partita");
+      const stato = document.getElementById("stato-partita");
+      pulsante.disabled = true;
+      stato.textContent = "Creazione della partita…";
+
+      const questions = domandeQuiz.map((domanda) => ({
+        testo: domanda.testo,
+        opzioni: domanda.opzioni
+      }));
+      const answers = domandeQuiz.map((domanda) => domanda.corretta);
+      let pinCreato = "";
+
+      try {
+        for (let tentativo = 0; tentativo < 5 && !pinCreato; tentativo++) {
+          const pin = String(Math.floor(100000 + Math.random() * 900000));
+          const gameRef = doc(db, "games", pin);
+          const keyRef = doc(db, "answerKeys", pin);
+          const creato = await runTransaction(db, async (transaction) => {
+            const gameSnapshot = await transaction.get(gameRef);
+            if (gameSnapshot.exists()) return false;
+            transaction.set(gameRef, {
+              ownerUid: utenteDocente.uid,
+              status: "waiting",
+              questionIndex: -1,
+              questions
+            });
+            transaction.set(keyRef, {
+              ownerUid: utenteDocente.uid,
+              answers
+            });
+            return true;
+          });
+          if (creato) pinCreato = pin;
+        }
+
+        if (!pinCreato) {
+          throw new Error("Non è stato possibile generare un PIN libero. Riprova.");
+        }
+        giocatoriPartita = [];
+        rispostePartita = [];
+        ascoltaPartita(pinCreato);
+        pulsante.textContent = "Crea un'altra partita";
+        stato.textContent = "Partita creata.";
+      } catch (error) {
+        stato.textContent = "Creazione non riuscita: " + error.message;
+      } finally {
+        pulsante.disabled = false;
+      }
+    });
+
+    document.getElementById("avvia-partita").addEventListener("click", async () => {
+      if (!utenteDocente || !pinPartitaCorrente) return;
+      try {
+        await updateDoc(doc(db, "games", pinPartitaCorrente), {
+          status: "playing",
+          questionIndex: 0
+        });
+      } catch (error) {
+        document.getElementById("stato-partita").textContent =
+          "Impossibile avviare il quiz: " + error.message;
+      }
+    });
+
+    document.getElementById("prossima-domanda").addEventListener("click", async () => {
+      if (!utenteDocente || !pinPartitaCorrente) return;
+      const button = document.getElementById("prossima-domanda");
+      button.disabled = true;
+      try {
+        const currentQuestion = indiceDomandaCorrente;
+        const lastQuestion = currentQuestion >= domandeQuiz.length - 1;
+        await updateDoc(doc(db, "games", pinPartitaCorrente), lastQuestion
+          ? { status: "finished" }
+          : { questionIndex: currentQuestion + 1 });
+      } catch (error) {
+        document.getElementById("stato-partita").textContent =
+          "Impossibile proseguire: " + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
